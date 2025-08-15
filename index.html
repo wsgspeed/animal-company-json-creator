@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AC JSON Creator (inspried from ACTOOLS)
+  <link rel="icon" type="image/x-icon" href="icon.png">
+  </title>
+  <style>
+    :root{
+      --bg:#0a0a0a;         
+      --panel:#151515;      
+      --input-bg:#0f0f0f;   
+      --input-border:#2a2a2a;
+      --btn-bg:#000000;      
+      --btn-hover:#121212;  
+      --btn-text:#ffffff; 
+      --muted:#aaaaaa;     
+      --accent:#ffd700;     
+    }
+
+    html,body{
+      margin:0;
+      height:100%;
+      background:var(--bg);
+      overflow:hidden;
+      font-family:sans-serif;
+    }
+
+    #dots{
+      position:fixed;
+      inset:0;
+      z-index:0;
+      pointer-events:none;
+    }
+
+    .theme-btn{
+      position:fixed;
+      top:20px;
+      right:20px;
+      z-index:3;
+      background:rgba(20,20,20,0.85);
+      color:#fff;
+      border:1px solid rgba(255,235,59,0.5);
+      padding:10px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:700;
+      transition:.2s;
+    }
+    .theme-btn:hover{transform:scale(1.05)}
+
+    .panel{
+      position:fixed;
+      top:50%;
+      left:50%;
+      transform:translate(-50%,-50%);
+      width:92vw;
+      max-width:780px;
+      max-height:90vh;
+      overflow:auto;
+      z-index:2;
+      background:var(--panel);
+      border-radius:16px;
+      padding:22px 24px;
+      box-shadow:0 10px 35px rgba(0,0,0,0.55);
+      color:#fff;
+    }
+    .panel h1{
+      margin:0 0 8px;
+      font-size:1.5rem;
+      color:var(--accent);
+    }
+    .panel .muted{
+      color:var(--muted);
+      font-size:.9rem;
+    }
+    .panel .grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+    }
+    .panel .full{
+      grid-column:1/-1;
+    }
+    .panel label{
+      display:block;
+      margin:0 0 6px;
+      font-weight:700;
+    }
+    .row{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    input[type="text"],
+    input[type="number"],
+    select{
+      background:var(--input-bg);
+      color:#fff;
+      border:1px solid var(--input-border);
+      border-radius:10px;
+      padding:9px 12px;
+      outline:none;
+      min-width:120px;
+    }
+    input[type="number"]{
+      width:80px;
+    }
+    .k{
+      background:var(--btn-bg);
+      color:var(--btn-text);
+      border:1px solid var(--input-border);
+      border-radius:10px;
+      padding:9px 12px;
+      font-weight:700;
+      cursor:pointer;
+      transition:.12s;
+    }
+    .k:hover{background:var(--btn-hover);}
+    .pill{
+      padding:8px 14px;
+      border-radius:999px;
+    }
+    .counter{
+      font-weight:700;
+      color:#fff;
+      background:var(--input-bg);
+      border:1px solid var(--input-border);
+      padding:8px 10px;
+      border-radius:10px;
+      min-width:60px;
+      text-align:center;
+    }
+    .listbox{
+      background:var(--input-bg);
+      border:1px solid var(--input-border);
+      border-radius:12px;
+      padding:8px 10px;
+      max-height:150px;
+      overflow:auto;
+    }
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      margin:4px;
+      padding:6px 10px;
+      border-radius:999px;
+      background:var(--input-bg);
+      border:1px solid var(--input-border);
+      color:#fff;
+    }
+    .tag .x{
+      cursor:pointer;
+      opacity:0.8;
+    }
+    .tag .x:hover{opacity:1;}
+    .preview{
+      width:70px;
+      height:34px;
+      border-radius:10px;
+      border:1px solid var(--input-border);
+      background:#fff;
+    }
+    .preview-rainbow{
+      width:70px;
+      height:8px;
+      margin-top:4px;
+      border-radius:6px;
+      border:1px solid var(--input-border);
+    }
+    .gen{
+      width:100%;
+      padding:14px 14px;
+      border-radius:12px;
+      margin-top:8px;
+      background:var(--btn-bg);
+      color:#fff;
+      border:1px solid var(--input-border);
+      font-weight:800;
+      cursor:pointer;
+    }
+    .gen:hover{background:var(--btn-hover);}
+    .sum{
+      font-size:.9rem;
+      margin-top:6px;
+      color:var(--muted);
+    }
+    .error{
+      font-size:.9rem;
+      margin-top:6px;
+      color:#ff7b7b;
+    }
+    .mode-btn,
+    .method-btn{
+      background:var(--btn-bg);
+      color:var(--btn-text);
+      border:1px solid var(--input-border);
+      border-radius:10px;
+      padding:9px 12px;
+      font-weight:700;
+      cursor:pointer;
+      transition:.12s;
+    }
+    .mode-btn.selected,
+    .method-btn.selected{
+      background:var(--accent);
+      color:#222;
+    }
+    .mode-btn:hover,
+    .method-btn:hover{background:var(--btn-hover);}
+    .preset-chip{
+      cursor:pointer;
+      padding:8px 12px;
+      border-radius:999px;
+      border:1px solid var(--input-border);
+      color:#fff;
+      min-width:60px;
+      text-align:center;
+    }
+    .preset-chip:hover{
+      transform:scale(1.05);
+      box-shadow:0 0 8px rgba(255,255,255,0.2);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="dots"></canvas>
+  <button class="theme-btn" id="themeBtn">Theme: Yellow</button>
+
+  <div class="panel">
+    <h1>JSON Maker for AC<span class="muted">(Tools list from AC Tools)</span></h1>
+    <div class="muted" style="margin-bottom:10px;">version: 1.0</div>
+
+    <div class="grid">
+      <div class="full">
+        <label>Loadout / Stash:</label>
+        <div class="row">
+          <button id="loadoutBtn" class="mode-btn selected" title="Place bags into your hands/back/hips (max 5)">🖐 Loadout</button>
+          <button id="stashBtn" class="mode-btn" title="Place bag into your stash (1 only)">📦 Stash</button>
+          <span id="modeTxt" class="counter">loadout</span>
+        </div>
+      </div>
+
+      <div class="full">
+        <label>Item type: <span class="muted">[ Thanks AC Tools for itemlist / trades for itemlist.]</span></label>
+        <div class="row">
+          <select id="itemSelect"></select>
+          <input id="customItem" type="text" placeholder="Custom item ID">
+          <button id="addBtn" class="k">Add to list</button>
+          <span id="cap" class="counter">0/20</span>
+        </div>
+        <div id="itemsWrap" class="listbox"></div>
+        <div class="muted" style="margin-top:4px;">ps: there will be the same number of each item in the bag.</div>
+      </div>
+
+      <div>
+        <label>Bag size:</label>
+        <input id="bagsize" type="number" value="1" min="1" max="23">
+      </div>
+
+      <div>
+        <label>Bag count:</label>
+        <input id="bagCount" type="number" value="1" min="1" max="50">
+      </div>
+
+      <div>
+        <label>Size modifier:</label>
+        <div class="row">
+          <input id="size" type="number" value="0" min="-127" max="127">
+          <button id="randSize" class="k">Randomise</button>
+        </div>
+      </div>
+
+      <div>
+        <label>Hue:</label>
+        <div class="row">
+          <input id="hue" type="number" value="0" min="0" max="210">
+          <button id="randHue" class="k">Randomise</button>
+        </div>
+      </div>
+
+      <div>
+        <label>Saturation:</label>
+        <div class="row">
+          <input id="sat" type="number" value="0" min="0" max="120">
+          <button id="randSat" class="k">Randomise</button>
+        </div>
+      </div>
+
+      <div>
+        <label>Colour preview:</label>
+        <div class="preview" id="preview"></div>
+        <div class="preview-rainbow" id="previewRainbow"></div>
+      </div>
+
+      <div class="full">
+        <label>Colour presets:</label>
+        <div class="row" id="presets">
+          <div class="preset-chip" data-hue="157" data-sat="80" style="background:hsl(270,100%,60%)">Galaxy 1</div>
+          <div class="preset-chip" data-hue="192" data-sat="80" style="background:hsl(330,100%,60%)">Galaxy 2</div>
+          <div class="preset-chip" data-hue="24" data-sat="90" style="background:hsl(48,100%,55%)">Gold</div>
+          <div class="preset-chip" data-hue="122" data-sat="90" style="background:hsl(210,100%,55%)">Diamond</div>
+          <div class="preset-chip" data-hue="82" data-sat="80" style="background:hsl(140,100%,60%)">Emerald</div>
+          <div class="preset-chip" data-hue="0" data-sat="90" style="background:hsl(0,100%,55%)">Ruby</div>
+        </div>
+      </div>
+
+      <div class="full">
+        <label>Method?</label>
+        <div class="row">
+          <button id="heartBtn" class="method-btn selected" title="Use heart guns (20 items per bag)">💥 Heart guns</button>
+          <button id="quiverBtn" class="method-btn" title="Use quiver method (23 items per bag)">📦 Quiver</button>
+          <button id="grenadeBtn" class="method-btn" title="Use grenade launcher method (23 items per bag)">📦 Grenade launcher</button>
+          <span id="methodTxt" class="counter">heart</span>
+        </div>
+      </div>
+
+      <div class="full">
+        <label>File name (xx.json):</label>
+        <div class="row">
+          <input id="fname" type="text" placeholder="" style="min-width:200px;">
+          <button id="usePlaceholder" class="k" title="Set filename to the suggested placeholder">Use placeholder</button>
+        </div>
+      </div>
+
+      <div class="full">
+        <button id="generate" class="gen">Generate &amp; download</button>
+        <div id="summary" class="sum">This will build <b>1</b> bag(s), each with <b>20</b> item(s) in them.</div>
+        <div id="error" class="error" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    const cvs=document.getElementById("dots");
+    const ctx=cvs.getContext("2d",{alpha:false});
+    const DENSITY=0.00022, SPEED=0.45, RADIUS=[1,2], LINK=120, OPACITY=0.35;
+    const THEMES=[{name:"Yellow",rgb:"255,235,59"},{name:"Blue",rgb:"0,128,255"},{name:"Red",rgb:"255,64,64"}];
+    let ti=0, colorRGB=THEMES[ti].rgb, W=0, H=0, DPR=1, particles=[], maxDist2=LINK*LINK;
+    function rand(a,b){return Math.random()*(b-a)+a;}
+    function resize(){
+      DPR=Math.max(1,Math.min(2,window.devicePixelRatio||1));
+      W=cvs.width=Math.round(innerWidth*DPR);
+      H=cvs.height=Math.round(innerHeight*DPR);
+      cvs.style.width=innerWidth+"px"; cvs.style.height=innerHeight+"px";
+      maxDist2=(LINK*DPR)*(LINK*DPR);
+      const target=Math.round(innerWidth*innerHeight*DENSITY);
+      if(particles.length>target) particles.length=target;
+      while(particles.length<target){
+        particles.push({x:Math.random()*W,y:Math.random()*H,vx:rand(-SPEED,SPEED)*DPR,vy:rand(-SPEED,SPEED)*DPR,r:rand(RADIUS[0],RADIUS[1])*DPR});
+      }
+    }
+    function loop(){
+      ctx.fillStyle=""+getComputedStyle(document.documentElement).getPropertyValue('--bg');
+      ctx.fillRect(0,0,W,H);
+      ctx.beginPath();
+      for(const p of particles){
+        p.x+=p.vx; p.y+=p.vy;
+        if(p.x<-10) p.x=W+10; else if(p.x>W+10) p.x=-10;
+        if(p.y<-10) p.y=H+10; else if(p.y>H+10) p.y=-10;
+        ctx.moveTo(p.x+p.r,p.y);
+        ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      }
+      ctx.fillStyle=`rgba(${colorRGB},0.9)`;
+      ctx.fill();
+      ctx.lineWidth=1*DPR;
+      for(let i=0;i<particles.length;i++){
+        const a=particles[i];
+        for(let j=i+1;j<particles.length;j++){
+          const b=particles[j];
+          const dx=a.x-b.x, dy=a.y-b.y, d2=dx*dx+dy*dy;
+          if(d2<=maxDist2){
+            const al=OPACITY*(1-d2/maxDist2);
+            ctx.strokeStyle=`rgba(${colorRGB},${al})`;
+            ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+    document.getElementById("themeBtn").addEventListener("click",()=>{
+      ti=(ti+1)%THEMES.length;
+      colorRGB=THEMES[ti].rgb;
+      document.getElementById("themeBtn").textContent="Theme: "+THEMES[ti].name;
+    });
+    addEventListener("resize",resize);
+    resize(); requestAnimationFrame(loop);
+  })();
+
+  const allItems = [
+    "item_apple","item_anti_gravity_grenade","item_arrow","item_arrow_heart","item_arrow_lightbulb","item_backpack","item_backpack_black","item_backpack_green","item_backpack_large_base","item_backpack_large_clover","item_backpack_large_basketball","item_backpack_pink","item_backpack_small_base","item_backpack_white","item_backpack_with_flashlight","item_balloon","item_balloon_heart","item_banana","item_baseball_bat","item_big_cup","item_boombox","item_box_fan","item_boombox_neon","item_calculator","item_cardboard_box","item_cash","item_cash_pile","item_cash_mega_pile","item_clapper","item_cluster_grenade","item_cola","item_cola_large","item_company_ration","item_company_ration_heal","item_cracker","item_crate","item_crossbow","item_crossbow_heart","item_crowbar","item_disc","item_disposable_camera","item_dynamite","item_dynamite_cube","item_egg","item_flaregun","item_flashbang","item_flashlight","item_flashlight_mega","item_flashlight_red","item_floppy3","item_floppy5","item_football","item_frying_pan","item_glowstick","item_goldbar","item_grenade","item_heart_chunk","item_heart_gun","item_heartchocolatebox","item_hh_key","item_hookshot","item_hoverpad","item_impulse_grenade","item_jetpack","item_keycard","item_lance","item_large_banana","item_mug","item_nut","item_ogre_hands","item_ore_copper_l","item_ore_copper_m","item_ore_copper_s","item_ore_gold_l","item_ore_gold_m","item_ore_gold_s","item_ore_hell","item_ore_silver_l","item_ore_silver_m","item_ore_silver_s","item_painting_canvas","item_paperpack","item_pelican_case","item_pickaxe","item_pickaxe_cny","item_pickaxe_cube","item_pipe","item_plunger","item_pogostick","item_police_baton","item_pumpkin_pie","item_pumpkinjack","item_pumpkinjack_small","item_quiver","item_quiver_heart","item_radioactive_broccoli","item_randombox_mobloot_big","item_randombox_mobloot_medium","item_randombox_mobloot_small","item_randombox_mobloot_weapons","item_revolver","item_revolver_ammo","item_rope","item_rpg","item_rpg_ammo","item_rpg_cny","item_rubberducky","item_ruby","item_saddle","item_scanner","item_scissors","item_shield","item_shield_bones","item_shield_police","item_shotgun","item_shotgun_ammo","item_shredder","item_shrinking_broccoli","item_snowball","item_stapler","item_stick_armbones","item_stick_bone","item_sticker_dispenser","item_sticky_dynamite","item_stinky_cheese","item_tablet","item_tapedispenser","item_tele_grenade","item_theremin","item_timebomb","item_toilet_paper","item_toilet_paper_mega","item_toilet_paper_roll_empty","item_treestick","item_tripwire_explosive","item_trophy","item_turkey_leg","item_turkey_whole","item_umbrella","item_umbrella_clover","item_unidentified","item_upsidedown_loot","item_uranium_chunk_l","item_uranium_chunk_m","item_uranium_chunk_s","item_whoopie","item_zipline_gun","item_rpg_easter","item_rpg_ammo_egg","item_revolver_gold","item_broccoli_grenade","item_broccoli_shrink_grenade","item_viking_hammer","item_viking_hammer_twilight","item_arrow_bomb","item_arrow_teleport","item_drill","item_portable_teleporter","item_brain_chunk","item_ceo_plaque","item_d20","item_electrical_tape","item_eraser","item_finger_board","item_gameboy","item_goldcoin","item_harddrive","item_rare_card","item_server_pad","item_teleport_gun","item_robo_monke","item_deadbody_poop","item_grenade_launcher","item_friend_launcher","item_goop","item_goopfish","item_cutie_dead"
+  ];
+  const unbaggable = [
+    "item_slotbag","item_backpack","item_backpack_black","item_backpack_green","item_backpack_large_base","item_backpack_large_basketball","item_backpack_large_clover","item_backpack_pink","item_backpack_small_base","item_backpack_white","item_backpack_with_flashlight","item_shredder","item_pelican_case","item_friend_launcher"
+  ];
+
+  let selectedItems = [];
+  let selectedMethod = 'heart'; 
+  let isLoadout = true;
+  let randSize = false;
+  let randHue = false;
+  let randSat = false;
+
+  function itemIDToName(id){
+    if(!id) return '';
+    if(id.includes('teleporter_')){
+      if(id.includes('mimic')){ return 'Mimic in a bag'; }
+    }
+    let b = id.startsWith('item_') ? id.slice(5) : id;
+    b = b.replace(/_/g,' ');
+    let c='';
+    for(let i=0;i<b.length;i++){
+      c+= (i===0 || b[i-1]===' ') ? b[i].toUpperCase() : b[i];
+    }
+    return c;
+  }
+
+  function populateItemSelect(){
+    const sel=document.getElementById('itemSelect');
+    sel.innerHTML='';
+    allItems.forEach(id=>{
+      const opt=document.createElement('option');
+      opt.value=id;
+      opt.textContent=itemIDToName(id);
+      sel.appendChild(opt);
+    });
+  }
+
+  function renderItems(){
+    const wrap=document.getElementById('itemsWrap');
+    wrap.innerHTML='';
+    selectedItems.forEach((id,idx)=>{
+      const tag=document.createElement('div');
+      tag.className='tag';
+      const span=document.createElement('span');
+      span.textContent=itemIDToName(id);
+      const x=document.createElement('span');
+      x.className='x';
+      x.textContent='×';
+      x.onclick=function(){ selectedItems.splice(idx,1); renderItems(); updateSummary(); };
+      tag.appendChild(span);
+      tag.appendChild(x);
+      wrap.appendChild(tag);
+    });
+    document.getElementById('cap').textContent=`${selectedItems.length}/20`;
+  }
+
+  function computeColor(){
+    const hueInput=document.getElementById('hue');
+    const satInput=document.getElementById('sat');
+    const preview=document.getElementById('preview');
+    const rainbow=document.getElementById('previewRainbow');
+    const hue = randHue ? 'rand' : parseInt(hueInput.value || '0');
+    const sat = randSat ? 'rand' : parseInt(satInput.value || '0');
+    if(hue !== 'rand' && sat !== 'rand'){
+      preview.style.background = `hsl(${Math.floor(hue*(359/210))},${Math.floor(sat/1.2)}%,50%)`;
+      rainbow.style.background = '';
+    } else if(hue === 'rand' && sat !== 'rand'){
+      preview.style.background = `rgba(127,127,127,${(120 - sat)/120})`;
+      rainbow.style.background = 'linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red)';
+    } else if(sat === 'rand' && hue !== 'rand'){
+      rainbow.style.background = `hsl(${Math.floor(hue*(359/210))},100%,50%)`;
+      preview.style.background = 'linear-gradient(90deg, transparent, rgb(127,127,127))';
+    } else {
+      preview.style.background = 'linear-gradient(to bottom, transparent, rgb(127,127,127))';
+      rainbow.style.background = 'linear-gradient(90deg, red, yellow, lime, cyan, blue, magenta, red)';
+    }
+  }
+
+  function updateSummary(){
+    const bagSizeVal=parseInt(document.getElementById('bagsize').value || '0');
+    const bagCountVal=parseInt(document.getElementById('bagCount').value || '0');
+    const itemsPerBag = (selectedMethod === 'heart') ? 20 : 23;
+    const totalItems = bagSizeVal * itemsPerBag;
+    document.getElementById('summary').innerHTML = `This will build <b>${bagCountVal}</b> bag(s), each with <b>${totalItems}</b> item(s) in them.`;
+    let first = selectedItems.length>0 ? selectedItems[0] : '';
+    if(first.startsWith('item_')) first = first.slice(5);
+    document.getElementById('fname').placeholder = `bypass-${totalItems}x-${first || 'bag'}.json`;
+    document.getElementById('modeTxt').textContent = isLoadout ? 'loadout' : 'stash';
+    document.getElementById('methodTxt').textContent = selectedMethod;
+  }
+
+  function toggleRandom(flagName, btn){
+    if(flagName==='size') randSize = !randSize;
+    if(flagName==='hue') randHue = !randHue;
+    if(flagName==='sat') randSat = !randSat;
+    if((flagName==='size' && randSize) || (flagName==='hue' && randHue) || (flagName==='sat' && randSat)){
+      btn.style.background= 'var(--accent)';
+      btn.style.color = '#222';
+    } else {
+      btn.style.background= 'var(--btn-bg)';
+      btn.style.color = '#fff';
+    }
+    computeColor();
+  }
+
+  function addItem(){
+    let id = document.getElementById('itemSelect').value;
+    const custom = document.getElementById('customItem').value.trim();
+    if(custom){ id = custom; document.getElementById('customItem').value=''; }
+    if(!id) return;
+    if(selectedItems.length >= 20){
+      alert('Maximum of 20 items in bypass bag');
+      return;
+    }
+    selectedItems.push(id);
+    renderItems();
+    updateSummary();
+  }
+
+  function getRandomHue(){ return Math.floor(Math.random()*210); }
+  function getRandomSat(){ return Math.floor(Math.random()*120); }
+  function getRandomSize(){ return Math.floor(Math.random()*254 - 127); }
+
+  function buildHeartSmall(){
+    const sizeVal = randSize ? 'rand' : parseInt(document.getElementById('size').value || '0');
+    const hueVal  = randHue  ? 'rand' : parseInt(document.getElementById('hue').value || '0');
+    const satVal  = randSat  ? 'rand' : parseInt(document.getElementById('sat').value || '0');
+    const bagInBagItem = 'item_heart_gun';
+    const small = { itemID: bagInBagItem, children: [ { itemID: 'item_backpack_large_base', children: [] } ] };
+    const container = small.children[0].children;
+    const repeats = Math.floor(20 / selectedItems.length);
+    for(const id of selectedItems){
+      for(let i=0; i<repeats; i++){
+        if(id === 'item_shredder'){
+          container.push({ itemID:'item_heart_gun', children:[ { itemID:'item_shredder', colorHue: hueVal === 'rand' ? getRandomHue() : hueVal, colorSaturation: satVal === 'rand' ? getRandomSat() : satVal, scaleModifier: sizeVal === 'rand' ? getRandomSize() : sizeVal, state:8000 } ] });
+        } else if(unbaggable.includes(id)){
+          container.push({ itemID:'item_heart_gun', children:[ { itemID:id, colorHue: hueVal === 'rand' ? getRandomHue() : hueVal, colorSaturation: satVal === 'rand' ? getRandomSat() : satVal, scaleModifier: sizeVal === 'rand' ? getRandomSize() : sizeVal } ] });
+        } else {
+          container.push({ itemID:id, colorHue: hueVal === 'rand' ? getRandomHue() : hueVal, colorSaturation: satVal === 'rand' ? getRandomSat() : satVal, scaleModifier: sizeVal === 'rand' ? getRandomSize() : sizeVal });
+        }
+      }
+    }
+    return small;
+  }
+
+  function buildQuiverSmall(customItem){
+    const sizeVal = randSize ? 'rand' : parseInt(document.getElementById('size').value || '0');
+    const hueVal  = randHue  ? 'rand' : parseInt(document.getElementById('hue').value || '0');
+    const satVal  = randSat  ? 'rand' : parseInt(document.getElementById('sat').value || '0');
+    const small = { itemID: customItem ? customItem : 'item_quiver', children: [] };
+    const repeats = Math.floor(23 / selectedItems.length);
+    for(const id of selectedItems){
+      for(let i=0; i<repeats; i++){
+        if(id === 'item_shredder'){
+          small.children.push({ itemID:id, colorHue: hueVal === 'rand' ? getRandomHue() : hueVal, colorSaturation: satVal === 'rand' ? getRandomSat() : satVal, scaleModifier: sizeVal === 'rand' ? getRandomSize() : sizeVal, state:8000 });
+        } else if(unbaggable.includes(id)){
+          small.children.push({ itemID:'item_heart_gun', children:[ { itemID:id, colorHue: hueVal === 'rand' ? getRandomHue() : hueVal, colorSaturation: satVal === 'rand' ? getRandomSat() : satVal, scaleModifier: sizeVal === 'rand' ? getRandomSize() : sizeVal } ] });
+        } else {
+          small.children.push({ itemID:id, colorHue: hueVal === 'rand' ? getRandomHue() : hueVal, colorSaturation: satVal === 'rand' ? getRandomSat() : satVal, scaleModifier: sizeVal === 'rand' ? getRandomSize() : sizeVal });
+        }
+      }
+    }
+    return small;
+  }
+
+  function applyRandomisationToBag(bag, isWrapper, isGrenade){
+    const hueVal  = randHue  ? 'rand' : parseInt(document.getElementById('hue').value || '0');
+    const satVal  = randSat  ? 'rand' : parseInt(document.getElementById('sat').value || '0');
+    const sizeVal = randSize ? 'rand' : parseInt(document.getElementById('size').value || '0');
+    function updateItem(obj){
+      if(obj.itemID === 'item_heart_gun' && Array.isArray(obj.children) && obj.children.length>0){
+        updateItem(obj.children[0]);
+        return;
+      }
+      if(obj.itemID === 'item_random_item'){
+        obj.itemID = allItems[Math.floor(Math.random()*allItems.length)];
+      }
+      if(hueVal === 'rand') obj.colorHue = getRandomHue(); else obj.colorHue = hueVal;
+      if(satVal === 'rand') obj.colorSaturation = getRandomSat(); else obj.colorSaturation = satVal;
+      if(sizeVal === 'rand') obj.scaleModifier = getRandomSize(); else obj.scaleModifier = sizeVal;
+    }
+    if(isWrapper){
+      const small = bag.children[0];
+      if(!isGrenade){
+        if(Array.isArray(small.children)){
+          if(small.itemID === 'item_heart_gun'){
+            const backpack = small.children[0];
+            if(backpack && Array.isArray(backpack.children)){
+              backpack.children.forEach(updateItem);
+            }
+          } else {
+            small.children.forEach(updateItem);
+          }
+        }
+      } else {
+      }
+    } else {
+      if(bag.itemID === 'item_quiver' || bag.itemID === 'item_grenade_launcher' || bag.itemID === 'item_heart_gun'){
+        if(bag.itemID === 'item_heart_gun'){
+          if(bag.children && bag.children[0]){
+            const small = bag.children[0];
+            if(small.itemID === 'item_backpack_large_base'){
+              small.children.forEach(updateItem);
+            }
+          }
+        } else {
+          if(Array.isArray(bag.children)){
+            bag.children.forEach(updateItem);
+          }
+        }
+      } else if(bag.itemID === 'item_backpack_large_base'){
+        bag.children.forEach(updateItem);
+      }
+    }
+  }
+
+  function generateJSON(){
+    const errEl=document.getElementById('error');
+    errEl.style.display='none';
+    errEl.textContent='';
+    const bagSizeVal=parseInt(document.getElementById('bagsize').value || '0');
+    const bagCountVal=parseInt(document.getElementById('bagCount').value || '0');
+    if(!selectedItems.length){
+      alert('Add at least 1 item to create a bypass bag.');
+      return;
+    }
+    const sizeInput=parseInt(document.getElementById('size').value || '0');
+    const hueInput=parseInt(document.getElementById('hue').value || '0');
+    const satInput=parseInt(document.getElementById('sat').value || '0');
+    const sizeValOk = randSize || (!isNaN(sizeInput) && sizeInput >= -127 && sizeInput <= 127);
+    const hueValOk  = randHue  || (!isNaN(hueInput)  && hueInput  >= 0 && hueInput  <= 210);
+    const satValOk  = randSat  || (!isNaN(satInput)  && satInput  >= 0 && satInput  <= 120);
+    const bagSizeOk = bagSizeVal >=1 && bagSizeVal <= 23;
+    const bagCountOk= bagCountVal >=1 && (!isLoadout || bagCountVal <=5);
+    if(!sizeValOk || !hueValOk || !satValOk || !bagSizeOk || !bagCountOk){
+      if(bagSizeVal > 23){ errEl.textContent += 'Size is more than max (23 per bag).\n'; }
+      if(bagSizeVal < 1){ errEl.textContent += 'Size is less than min.\n'; }
+      if(!sizeValOk){ errEl.textContent += 'Size modifier is out of range or unset.\n'; }
+      if(!hueValOk){ errEl.textContent += 'Hue is out of range or unset.\n'; }
+      if(!satValOk){ errEl.textContent += 'Saturation is out of range or unset.\n'; }
+      if(!bagCountOk){ errEl.textContent += isLoadout ? 'Loadout bag count cannot exceed 5.\n' : 'Stash mode only creates 1 bag.\n'; }
+      errEl.style.display='block';
+      return;
+    }
+    let small;
+    if(selectedMethod === 'heart'){
+      small = buildHeartSmall();
+    } else {
+      small = buildQuiverSmall(selectedMethod === 'grenade' ? 'item_grenade_launcher' : null);
+    }
+    let json;
+    if(isLoadout){
+      json = {version:1,"ac-tools.neocities.org/bypass-bags":"",rightHand:{itemID:'item_backpack_large_base',children:[]},leftHand:{},rightHip:{},leftHip:{},back:{}};
+    } else {
+      json = { itemID:'item_backpack_large_base', children: [] };
+    }
+    for(let x=0; x<bagSizeVal; x++){
+      const cloned = JSON.parse(JSON.stringify(small));
+      if(isLoadout){
+
+        if(selectedMethod === 'grenade'){
+          json.rightHand.children.push(cloned);
+        } else {
+          json.rightHand.children.push({ itemID:'item_heart_gun', children:[ cloned ] });
+        }
+      } else {
+        if(selectedMethod === 'grenade'){
+          json.children.push(cloned);
+        } else {
+          json.children.push({ itemID:'item_heart_gun', children:[ cloned ] });
+        }
+      }
+    }
+    if(isLoadout){
+      json.rightHand.children.forEach(bag=>{
+        const isWrapper = true;
+        const isGrenade = (selectedMethod === 'grenade');
+        applyRandomisationToBag(bag, isWrapper, isGrenade);
+      });
+    } else {
+      json.children.forEach(bag=>{
+        const isWrapper = (selectedMethod !== 'grenade');
+        const isGrenade = (selectedMethod === 'grenade');
+        applyRandomisationToBag(bag, isWrapper, isGrenade);
+      });
+    }
+    if(isLoadout && bagCountVal > 1){
+      if(bagCountVal > 5){
+        alert('Bag amount can\'t be more than 5 for loadout mode');
+        return;
+      }
+      const positions = ['leftHand','rightHip','leftHip','back'];
+      for(let i=0; i<bagCountVal-1 && i<positions.length; i++){
+        json[positions[i]] = JSON.parse(JSON.stringify(json.rightHand));
+      }
+    }
+    if(!isLoadout && bagCountVal > 1){
+      alert('Stash mode only creates 1 bypass bag that you can add to your stash');
+      return;
+    }
+
+    const content = JSON.stringify(json,null,2);
+    const blob = new Blob([content], { type:'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    const filenameInput = document.getElementById('fname').value.trim();
+    if(!filenameInput){
+      link.download = 'unnamed-bypass.json';
+    } else {
+      let parts = filenameInput.split('.');
+      if(parts[parts.length-1].toLowerCase() === 'json'){
+        parts.pop();
+      }
+      link.download = parts.join('.') + '-CreatedWithJSpace.json';
+    }
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  window.addEventListener('DOMContentLoaded',()=>{
+    populateItemSelect();
+    computeColor();
+    updateSummary();
+
+    document.getElementById('loadoutBtn').addEventListener('click',()=>{
+      isLoadout = true;
+      document.getElementById('loadoutBtn').classList.add('selected');
+      document.getElementById('stashBtn').classList.remove('selected');
+      updateSummary();
+    });
+    document.getElementById('stashBtn').addEventListener('click',()=>{
+      isLoadout = false;
+      document.getElementById('stashBtn').classList.add('selected');
+      document.getElementById('loadoutBtn').classList.remove('selected');
+      updateSummary();
+    });
+
+    document.getElementById('heartBtn').addEventListener('click',()=>{
+      selectedMethod = 'heart';
+      document.getElementById('heartBtn').classList.add('selected');
+      document.getElementById('quiverBtn').classList.remove('selected');
+      document.getElementById('grenadeBtn').classList.remove('selected');
+      updateSummary();
+    });
+    document.getElementById('quiverBtn').addEventListener('click',()=>{
+      selectedMethod = 'quiver';
+      document.getElementById('quiverBtn').classList.add('selected');
+      document.getElementById('heartBtn').classList.remove('selected');
+      document.getElementById('grenadeBtn').classList.remove('selected');
+      updateSummary();
+    });
+    document.getElementById('grenadeBtn').addEventListener('click',()=>{
+      selectedMethod = 'grenade';
+      document.getElementById('grenadeBtn').classList.add('selected');
+      document.getElementById('heartBtn').classList.remove('selected');
+      document.getElementById('quiverBtn').classList.remove('selected');
+      updateSummary();
+    });
+    document.getElementById('addBtn').addEventListener('click',addItem);
+    document.getElementById('randSize').addEventListener('click',()=>{ toggleRandom('size', document.getElementById('randSize')); });
+    document.getElementById('randHue').addEventListener('click',()=>{ toggleRandom('hue', document.getElementById('randHue')); });
+    document.getElementById('randSat').addEventListener('click',()=>{ toggleRandom('sat', document.getElementById('randSat')); });
+    document.getElementById('size').addEventListener('input',()=>{ computeColor(); });
+    document.getElementById('hue').addEventListener('input',()=>{ computeColor(); });
+    document.getElementById('sat').addEventListener('input',()=>{ computeColor(); });
+    document.getElementById('bagsize').addEventListener('input',updateSummary);
+    document.getElementById('bagCount').addEventListener('input',updateSummary);
+    document.querySelectorAll('#presets .preset-chip').forEach(chip=>{
+      chip.addEventListener('click',()=>{
+        const h=chip.getAttribute('data-hue');
+        const s=chip.getAttribute('data-sat');
+        document.getElementById('hue').value=h;
+        document.getElementById('sat').value=s;
+        randHue = false;
+        randSat = false;
+        document.getElementById('randHue').style.background='var(--btn-bg)';
+        document.getElementById('randHue').style.color='#fff';
+        document.getElementById('randSat').style.background='var(--btn-bg)';
+        document.getElementById('randSat').style.color='#fff';
+        computeColor();
+      });
+    });
+    document.getElementById('usePlaceholder').addEventListener('click',()=>{
+      document.getElementById('fname').value = document.getElementById('fname').placeholder;
+    });
+    document.getElementById('generate').addEventListener('click',generateJSON);
+  });
+  </script>
+</body>
+</html>
